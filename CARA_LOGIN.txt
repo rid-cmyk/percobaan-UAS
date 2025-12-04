@@ -1,0 +1,34 @@
+CARA LOGIN KE APLIKASI PERPUSTAKAAN
+=====================================
+
+1. Pastikan Backend Server Berjalan:
+   - Buka terminal/command prompt
+   - Masuk ke folder: cd backend/library-backend
+   - Jalankan: php spark serve --port=8080
+   - Server akan berjalan di http://localhost:8080
+
+2. Buka Halaman Login:
+   - Buka browser (Chrome, Firefox, Edge, dll)
+   - Buka file: Frontend1/login/login.html
+   - Atau buka: file:///C:/xampp/htdocs/perpus/Frontend1/login/login.html
+
+3. Login dengan Kredensial:
+   Username: admin
+   Password: admin123
+
+4. Setelah Login Berhasil:
+   - Anda akan diarahkan ke halaman Dashboard
+   - Di Dashboard, Anda bisa mengakses menu Kelola Buku
+
+TROUBLESHOOTING:
+================
+- Jika login gagal, pastikan backend server sudah berjalan
+- Jika ada error CORS, pastikan CORS filter sudah aktif di backend
+- Jika password salah, gunakan: admin123
+- Jika masih error, cek console browser (F12) untuk melihat error detail
+
+CATATAN:
+========
+- Password sudah diupdate ke: admin123
+- Database: perpus
+- Backend API: http://localhost:8080/api/

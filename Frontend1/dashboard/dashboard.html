@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Perpustakaan</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>📚 Perpustakaan</h1>
+        <div class="header-right">
+            <span class="user-info" id="userInfo"></span>
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+        </div>
+    </div>
+
+    <!-- Navigation Menu -->
+    <div style="background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 2rem;">
+        <div style="max-width: 1200px; margin: 0 auto; padding: 0 1rem;">
+            <nav style="display: flex; gap: 2rem; padding: 1rem 0;">
+                <a href="dashboard.html" style="color: #3498db; text-decoration: none; font-weight: 500; padding: 0.5rem 0; border-bottom: 2px solid #3498db;">📖 Data Buku</a>
+                <a href="../peminjaman/peminjaman.html" style="color: #7f8c8d; text-decoration: none; font-weight: 500; padding: 0.5rem 0;">📚 Peminjaman</a>
+            </nav>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="table-container">
+            <div class="table-header">
+                <h2>Data Buku</h2>
+            </div>
+            <div id="tableContent">
+                <div class="loading">Memuat data...</div>
+            </div>
+        </div>
+    </div>
+
+    <button class="fab" id="addBtn" title="Tambah Buku">+</button>
+
+    <!-- Modal Form -->
+    <div class="modal" id="bookModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Tambah Buku</h2>
+                <button class="close-btn" id="closeModal">&times;</button>
+            </div>
+            <form id="bookForm">
+                <input type="hidden" id="bookId">
+                <div class="form-group">
+                    <label for="nama_buku">Nama Buku</label>
+                    <input type="text" id="nama_buku" required>
+                </div>
+                <div class="form-group">
+                    <label for="nama_penerbit">Penerbit</label>
+                    <input type="text" id="nama_penerbit" required>
+                </div>
+                <div class="form-group">
+                    <label for="tahun">Tahun</label>
+                    <input type="number" id="tahun" required min="1900" max="2100">
+                </div>
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status">
+                        <option value="tersedia">Tersedia</option>
+                        <option value="dipinjam">Dipinjam</option>
+                    </select>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" id="cancelBtn">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api/books';
+        let books = [];
+        let editingId = null;
+
+        // Check authentication
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+            window.location.replace('../login/login.html');
+        } else {
+            document.getElementById('userInfo').textContent = user.username;
+        }
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            localStorage.removeItem('user');
+            window.location.replace('../login/login.html');
+        });
+
+        // Load books
+        async function loadBooks() {
+            try {
+                const response = await fetch(API_URL);
+                books = await response.json();
+                renderTable();
+            } catch (error) {
+                document.getElementById('tableContent').innerHTML = 
+                    '<div class="empty-state">Gagal memuat data</div>';
+            }
+        }
+
+        // Render table
+        function renderTable() {
+            const tableContent = document.getElementById('tableContent');
+            
+            if (books.length === 0) {
+                tableContent.innerHTML = '<div class="empty-state">Belum ada data buku</div>';
+                return;
+            }
+
+            const tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Buku</th>
+                            <th>Penerbit</th>
+                            <th>Tahun</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${books.map((book, index) => `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td>${book.nama_buku}</td>
+                                <td>${book.nama_penerbit}</td>
+                                <td>${book.tahun}</td>
+                                <td><span class="status ${book.status}">${book.status}</span></td>
+                                <td>
+                                    <button class="action-btn edit-btn" onclick="editBook(${book.id})">Edit</button>
+                                    <button class="action-btn delete-btn" onclick="deleteBook(${book.id})">Hapus</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            tableContent.innerHTML = tableHTML;
+        }
+
+        // Modal controls
+        const modal = document.getElementById('bookModal');
+        const addBtn = document.getElementById('addBtn');
+        const closeModal = document.getElementById('closeModal');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const bookForm = document.getElementById('bookForm');
+
+        addBtn.addEventListener('click', () => {
+            editingId = null;
+            document.getElementById('modalTitle').textContent = 'Tambah Buku';
+            bookForm.reset();
+            modal.classList.add('active');
+        });
+
+        closeModal.addEventListener('click', () => modal.classList.remove('active'));
+        cancelBtn.addEventListener('click', () => modal.classList.remove('active'));
+
+        // Edit book
+        window.editBook = function(id) {
+            const book = books.find(b => b.id == id);
+            if (!book) return;
+
+            editingId = id;
+            document.getElementById('modalTitle').textContent = 'Edit Buku';
+            document.getElementById('bookId').value = id;
+            document.getElementById('nama_buku').value = book.nama_buku;
+            document.getElementById('nama_penerbit').value = book.nama_penerbit;
+            document.getElementById('tahun').value = book.tahun;
+            document.getElementById('status').value = book.status;
+            modal.classList.add('active');
+        };
+
+        // Delete book
+        window.deleteBook = async function(id) {
+            if (!confirm('Yakin ingin menghapus buku ini?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    alert('Buku berhasil dihapus');
+                    loadBooks();
+                } else {
+                    alert('Gagal menghapus buku');
+                }
+            } catch (error) {
+                alert('Terjadi kesalahan');
+            }
+        };
+
+        // Submit form
+        bookForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const data = {
+                nama_buku: document.getElementById('nama_buku').value,
+                nama_penerbit: document.getElementById('nama_penerbit').value,
+                tahun: document.getElementById('tahun').value,
+                status: document.getElementById('status').value
+            };
+
+            try {
+                let response;
+                if (editingId) {
+                    response = await fetch(`${API_URL}/${editingId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                }
+
+                if (response.ok) {
+                    alert(editingId ? 'Buku berhasil diupdate' : 'Buku berhasil ditambahkan');
+                    modal.classList.remove('active');
+                    bookForm.reset();
+                    loadBooks();
+                } else {
+                    alert('Gagal menyimpan data');
+                }
+            } catch (error) {
+                alert('Terjadi kesalahan');
+            }
+        });
+
+        // Load initial data
+        loadBooks();
+    </script>
+</body>
+</html>

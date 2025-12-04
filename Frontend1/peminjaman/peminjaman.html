@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peminjaman Buku - Perpustakaan</title>
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        .peminjaman-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .header-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-section h1 {
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .btn-back {
+            background: #95a5a6;
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-back:hover {
+            background: #7f8c8d;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid;
+        }
+
+        .stat-card.total { border-left-color: #3498db; }
+        .stat-card.active { border-left-color: #f39c12; }
+        .stat-card.returned { border-left-color: #27ae60; }
+        .stat-card.overdue { border-left-color: #e74c3c; }
+
+        .stat-card h3 {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin: 0 0 0.5rem 0;
+            text-transform: uppercase;
+        }
+
+        .stat-card .number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .action-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-action {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .table-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .search-box input {
+            padding: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 300px;
+        }
+
+        .filter-select {
+            padding: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #34495e;
+            color: white;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .badge.dipinjam {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge.dikembalikan {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge.terlambat {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .action-btn {
+            padding: 0.3rem 0.8rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            margin-right: 0.3rem;
+        }
+
+        .btn-return {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-return:hover {
+            background: #229954;
+        }
+
+        .btn-detail {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-detail:hover {
+            background: #2980b9;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #7f8c8d;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #7f8c8d;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div class="peminjaman-container">
+        <!-- Header -->
+        <div class="header-section">
+            <h1>📚 Peminjaman Buku</h1>
+            <a href="../dashboard/dashboard.html" class="btn-back">← Kembali ke Dashboard</a>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card total">
+                <h3>Total Peminjaman</h3>
+                <div class="number" id="totalPeminjaman">0</div>
+            </div>
+            <div class="stat-card active">
+                <h3>Sedang Dipinjam</h3>
+                <div class="number" id="activePeminjaman">0</div>
+            </div>
+            <div class="stat-card returned">
+                <h3>Sudah Dikembalikan</h3>
+                <div class="number" id="returnedPeminjaman">0</div>
+            </div>
+            <div class="stat-card overdue">
+                <h3>Terlambat</h3>
+                <div class="number" id="overduePeminjaman">0</div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="action-section">
+            <div class="action-buttons">
+                <button class="btn-action btn-primary" id="btnPinjamBaru">
+                    ➕ Pinjam Buku Baru
+                </button>
+                <button class="btn-action btn-success" id="btnLaporanPeminjaman">
+                    📊 Laporan Peminjaman
+                </button>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-section">
+            <div class="table-header">
+                <h2>Daftar Peminjaman</h2>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Cari peminjam atau buku...">
+                    <select id="filterStatus" class="filter-select">
+                        <option value="">Semua Status</option>
+                        <option value="dipinjam">Dipinjam</option>
+                        <option value="dikembalikan">Dikembalikan</option>
+                        <option value="terlambat">Terlambat</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="tableContent">
+                <div class="loading">Memuat data...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pinjam Buku -->
+    <div class="modal" id="modalPinjam">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Pinjam Buku Baru</h2>
+                <button class="close-btn" id="closePinjam">&times;</button>
+            </div>
+            <form id="formPinjam">
+                <div class="form-group">
+                    <label for="namaPeminjam">Nama Peminjam</label>
+                    <input type="text" id="namaPeminjam" required>
+                </div>
+                <div class="form-group">
+                    <label for="nomorIdentitas">Nomor Identitas (KTP/NIM)</label>
+                    <input type="text" id="nomorIdentitas" required>
+                </div>
+                <div class="form-group">
+                    <label for="bukuDipinjam">Pilih Buku</label>
+                    <select id="bukuDipinjam" required>
+                        <option value="">-- Pilih Buku --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="tanggalPinjam">Tanggal Pinjam</label>
+                    <input type="date" id="tanggalPinjam" required>
+                </div>
+                <div class="form-group">
+                    <label for="tanggalKembali">Tanggal Harus Kembali</label>
+                    <input type="date" id="tanggalKembali" required>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" id="cancelPinjam">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Peminjaman</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Pengembalian -->
+    <div class="modal" id="modalKembali">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Pengembalian Buku</h2>
+                <button class="close-btn" id="closeKembali">&times;</button>
+            </div>
+            <div id="detailPeminjaman"></div>
+            <form id="formKembali">
+                <input type="hidden" id="idPeminjamanKembali">
+                <div class="form-group">
+                    <label for="tanggalDikembalikan">Tanggal Dikembalikan</label>
+                    <input type="date" id="tanggalDikembalikan" required>
+                </div>
+                <div class="form-group">
+                    <label for="kondisiBuku">Kondisi Buku</label>
+                    <select id="kondisiBuku" required>
+                        <option value="baik">Baik</option>
+                        <option value="rusak_ringan">Rusak Ringan</option>
+                        <option value="rusak_berat">Rusak Berat</option>
+                        <option value="hilang">Hilang</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="catatan">Catatan (Opsional)</label>
+                    <input type="text" id="catatan">
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" id="cancelKembali">Batal</button>
+                    <button type="submit" class="btn btn-success">Proses Pengembalian</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="peminjaman.js"></script>
+</body>
+</html>

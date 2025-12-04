@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Buku</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="buku-container">
+        <h1>Manajemen Buku</h1>
+        <a href="../dashboard/dashboard.html">Back to Dashboard</a>
+
+        <button id="addBookBtn">Tambah Buku</button>
+
+        <div id="loading" style="display: none;">Loading...</div>
+
+        <div class="book-list" id="bookList">
+            <!-- Books will be loaded here -->
+        </div>
+
+        <!-- Modal -->
+        <div id="modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h2 id="modalTitle">Tambah Buku</h2>
+                <form id="bookForm">
+                    <div class="form-group">
+                        <label for="nama_buku">Nama Buku:</label>
+                        <input id="nama_buku" name="nama_buku" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="nama_penerbit">Nama Penerbit:</label>
+                        <input id="nama_penerbit" name="nama_penerbit" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="tahun">Tahun:</label>
+                        <input id="tahun" name="tahun" type="number" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Status:</label>
+                        <select id="status" name="status" required>
+                            <option value="tersedia">Tersedia</option>
+                            <option value="dipinjam">Dipinjam</option>
+                        </select>
+                    </div>
+                    <div class="modal-buttons">
+                        <button type="button" id="cancelBtn">Batal</button>
+                        <button type="submit" id="saveBtn">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+        let books = [];
+        let isEditing = false;
+        let editingId = null;
+
+        // Check login
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+            window.location.href = '/login.html';
+        }
+
+        // Elements
+        const bookListEl = document.getElementById('bookList');
+        const modal = document.getElementById('modal');
+        const bookForm = document.getElementById('bookForm');
+        const modalTitle = document.getElementById('modalTitle');
+        const saveBtn = document.getElementById('saveBtn');
+        const loading = document.getElementById('loading');
+
+        // Load books
+        async function loadBooks() {
+            loading.style.display = 'block';
+            try {
+                const response = await fetch(`${API_BASE}/books`);
+                books = await response.json();
+                renderBooks();
+            } catch (error) {
+                console.error('Error loading books:', error);
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        // Render books
+        function renderBooks() {
+            bookListEl.innerHTML = '';
+            books.forEach(book => {
+                const bookEl = document.createElement('div');
+                bookEl.className = 'book-item';
+                bookEl.innerHTML = `
+                    <h3>${book.nama_buku}</h3>
+                    <p><strong>Penerbit:</strong> ${book.nama_penerbit}</p>
+                    <p><strong>Tahun:</strong> ${book.tahun}</p>
+                    <p><strong>Status:</strong> ${book.status}</p>
+                    <button onclick="editBook(${book.id})">Edit</button>
+                    <button onclick="deleteBook(${book.id})" style="background: #dc3545; margin-left: 0.5rem;">Hapus</button>
+                `;
+                bookListEl.appendChild(bookEl);
+            });
+        }
+
+        // Show modal
+        document.getElementById('addBookBtn').addEventListener('click', () => {
+            isEditing = false;
+            editingId = null;
+            modalTitle.textContent = 'Tambah Buku';
+            bookForm.reset();
+            modal.style.display = 'block';
+        });
+
+        // Hide modal
+        document.getElementById('cancelBtn').addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        // Save book
+        bookForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(bookForm);
+            const data = Object.fromEntries(formData);
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Menyimpan...';
+
+            try {
+                let response;
+                if (isEditing) {
+                    response = await fetch(`${API_BASE}/books/${editingId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                } else {
+                    response = await fetch(`${API_BASE}/books`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                }
+
+                if (response.ok) {
+                    await loadBooks();
+                    modal.style.display = 'none';
+                } else {
+                    alert('Error saving book');
+                }
+            } catch (error) {
+                console.error('Error saving book:', error);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Simpan';
+            }
+        });
+
+        // Edit book
+        window.editBook = function(id) {
+            const book = books.find(b => b.id == id);
+            if (book) {
+                isEditing = true;
+                editingId = id;
+                modalTitle.textContent = 'Edit Buku';
+                document.getElementById('nama_buku').value = book.nama_buku;
+                document.getElementById('nama_penerbit').value = book.nama_penerbit;
+                document.getElementById('tahun').value = book.tahun;
+                document.getElementById('status').value = book.status;
+                modal.style.display = 'block';
+            }
+        };
+
+        // Delete book
+        window.deleteBook = async function(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus buku ini?')) {
+                try {
+                    const response = await fetch(`${API_BASE}/books/${id}`, {
+                        method: 'DELETE'
+                    });
+                    if (response.ok) {
+                        await loadBooks();
+                    } else {
+                        alert('Error deleting book');
+                    }
+                } catch (error) {
+                    console.error('Error deleting book:', error);
+                }
+            }
+        };
+
+        // Load on page load
+        loadBooks();
+    </script>
+</body>
+</html>

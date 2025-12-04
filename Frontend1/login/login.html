@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Admin</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+    <div class="login-container">
+        <h2>Login Admin</h2>
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">Username:</label>
+                <input id="username" name="username" type="text" required placeholder="Masukkan username" autocomplete="username" />
+            </div>
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input id="password" name="password" type="password" required placeholder="Masukkan password" autocomplete="current-password" />
+            </div>
+            <button type="submit" id="loginBtn">Masuk</button>
+        </form>
+        <p id="error" style="color: red;"></p>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+            const errorEl = document.getElementById('error');
+
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Loading...';
+            errorEl.textContent = '';
+
+            try {
+                const response = await fetch('http://localhost:8080/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password }),
+                });
+
+                const data = await response.json();
+                console.log('Login response:', data);
+
+                if (response.ok && data.message === 'Login successful') {
+                    console.log('Login successful, saving user data...');
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    console.log('User data saved, redirecting to dashboard...');
+                    console.log('Current location:', window.location.href);
+                    
+                    // Navigate to dashboard using relative path
+                    const dashboardPath = '../dashboard/dashboard.html';
+                    console.log('Redirecting to:', dashboardPath);
+                    window.location.replace(dashboardPath);
+                } else {
+                    errorEl.textContent = data.message || 'Login failed';
+                }
+            } catch (err) {
+                errorEl.textContent = 'Network error';
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Masuk';
+            }
+        });
+    </script>
+</body>
+</html>
